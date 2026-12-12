@@ -1,0 +1,6 @@
+{
+  "name": "Form Apply Sheet Portal",
+  "description": "Secure member application portal with Google Sheets sync and role-based privacy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

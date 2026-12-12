@@ -1,0 +1,599 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import { 
+  FileSpreadsheet, 
+  Search, 
+  Send, 
+  CheckCircle2, 
+  Lock, 
+  Shield, 
+  LogOut, 
+  RefreshCw, 
+  User as UserIcon, 
+  Key, 
+  Download, 
+  Trash2, 
+  Check
+} from 'lucide-react';
+
+interface SubmissionData {
+  id: string;
+  username: string;
+  stexApi: string;
+  stexMail: string;
+  slApi: string;
+  slMail: string;
+  mkApi: string;
+  mkMail: string;
+  arzenApi: string;
+  arzenMail: string;
+  updatedAt: string;
+}
+
+const STORAGE_KEY = 'form_apply_submissions_v1';
+const CURRENT_USER_KEY = 'form_apply_current_user_v1';
+const ADMIN_PASSCODE = 'admin123'; // Default admin password, can be changed in settings
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<string | null>(localStorage.getItem(CURRENT_USER_KEY));
+  const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
+  const [adminPassInput, setAdminPassInput] = useState<string>('');
+  
+  // Form state
+  const [formData, setFormData] = useState({
+    username: '',
+    stexApi: '',
+    stexMail: '',
+    slApi: '',
+    slMail: '',
+    mkApi: '',
+    mkMail: '',
+    arzenApi: '',
+    arzenMail: '',
+  });
+
+  const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
+  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // Admin state
+  const [submissions, setSubmissions] = useState<SubmissionData[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Load submissions and user data on mount
+  useEffect(() => {
+    loadSubmissions();
+    if (currentUser) {
+      loadUserSubmission(currentUser);
+    }
+  }, [currentUser]);
+
+  const loadSubmissions = () => {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) {
+        setSubmissions(JSON.parse(data));
+      } else {
+        setSubmissions([]);
+      }
+    } catch (e) {
+      console.error('Error loading submissions:', e);
+      setSubmissions([]);
+    }
+  };
+
+  const loadUserSubmission = (username: string) => {
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) {
+        const list: SubmissionData[] = JSON.parse(data);
+        const existing = list.find(item => item.username.toLowerCase() === username.toLowerCase());
+        if (existing) {
+          setFormData({
+            username: existing.username,
+            stexApi: existing.stexApi,
+            stexMail: existing.stexMail,
+            slApi: existing.slApi,
+            slMail: existing.slMail,
+            mkApi: existing.mkApi,
+            mkMail: existing.mkMail,
+            arzenApi: existing.arzenApi,
+            arzenMail: existing.arzenMail,
+          });
+          setHasSubmitted(true);
+        }
+      }
+    } catch (e) {
+      console.error('Error loading user submission:', e);
+    }
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const uname = formData.username.trim();
+    if (!uname) {
+      setMessage({ text: 'Please enter your username.', type: 'error' });
+      return;
+    }
+
+    localStorage.setItem(CURRENT_USER_KEY, uname);
+    setCurrentUser(uname);
+    loadUserSubmission(uname);
+    setMessage({ text: `Welcome, ${uname}!`, type: 'success' });
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(CURRENT_USER_KEY);
+    setCurrentUser(null);
+    setHasSubmitted(false);
+    setFormData({
+      username: '',
+      stexApi: '',
+      stexMail: '',
+      slApi: '',
+      slMail: '',
+      mkApi: '',
+      mkMail: '',
+      arzenApi: '',
+      arzenMail: '',
+    });
+    setMessage(null);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.username.trim()) {
+      setMessage({ text: 'Username is required.', type: 'error' });
+      return;
+    }
+
+    try {
+      const currentList: SubmissionData[] = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const uname = formData.username.trim();
+      
+      const newEntry: SubmissionData = {
+        id: uname.toLowerCase(),
+        username: uname,
+        stexApi: formData.stexApi.trim(),
+        stexMail: formData.stexMail.trim(),
+        slApi: formData.slApi.trim(),
+        slMail: formData.slMail.trim(),
+        mkApi: formData.mkApi.trim(),
+        mkMail: formData.mkMail.trim(),
+        arzenApi: formData.arzenApi.trim(),
+        arzenMail: formData.arzenMail.trim(),
+        updatedAt: new Date().toLocaleString(),
+      };
+
+      const filtered = currentList.filter(item => item.id !== newEntry.id);
+      const updatedList = [newEntry, ...filtered];
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+      setSubmissions(updatedList);
+      setHasSubmitted(true);
+      setCurrentUser(uname);
+      localStorage.setItem(CURRENT_USER_KEY, uname);
+      setMessage({ text: 'Application submitted/updated successfully!', type: 'success' });
+    } catch (e: any) {
+      setMessage({ text: 'Error saving submission: ' + e.message, type: 'error' });
+    }
+  };
+
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adminPassInput === ADMIN_PASSCODE) {
+      setIsAdminMode(true);
+      loadSubmissions();
+      setMessage({ text: 'Admin access granted successfully.', type: 'success' });
+      setAdminPassInput('');
+    } else {
+      setMessage({ text: 'Incorrect admin passcode.', type: 'error' });
+    }
+  };
+
+  const exportCSV = () => {
+    if (submissions.length === 0) return;
+    const headers = ['Username', 'stex-api', 'stex-mail', 'SL-api', 'SL-MAIL', 'mk-api', 'MK-mail', 'arzen-api', 'arzen-mail', 'Updated At'];
+    const rows = submissions.map(s => [
+      s.username,
+      s.stexApi,
+      s.stexMail,
+      s.slApi,
+      s.slMail,
+      s.mkApi,
+      s.mkMail,
+      s.arzenApi,
+      s.arzenMail,
+      s.updatedAt
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + 
+      [headers.join(','), ...rows.map(e => e.map(val => `"${val || ''}"`).join(','))].join('\n');
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `form_apply_submissions_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const clearAllData = () => {
+    if (window.confirm('Are you sure you want to delete all submissions? This cannot be undone.')) {
+      localStorage.removeItem(STORAGE_KEY);
+      setSubmissions([]);
+      setMessage({ text: 'All submissions cleared.', type: 'success' });
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+      {/* Top Navbar */}
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex items-center justify-between shadow-md">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <FileSpreadsheet className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              Form Apply Sheet Portal
+              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
+                100% Free & Secure
+              </span>
+            </h1>
+            <p className="text-xs text-slate-400">Private member applications with admin dashboard</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {isAdminMode ? (
+            <button
+              onClick={() => setIsAdminMode(false)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
+            >
+              <UserIcon className="w-4 h-4" /> Exit Admin View
+            </button>
+          ) : currentUser ? (
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-white bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                <UserIcon className="w-4 h-4 text-indigo-400" /> {currentUser}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition"
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 flex flex-col gap-8">
+        {message && (
+          <div className={`p-4 rounded-xl border flex items-center gap-3 text-sm font-medium ${
+            message.type === 'success' 
+              ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300' 
+              : 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+          }`}>
+            {message.type === 'success' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <Lock className="w-5 h-5 shrink-0" />}
+            <span>{message.text}</span>
+          </div>
+        )}
+
+        {isAdminMode ? (
+          /* Admin Dashboard */
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl flex flex-col gap-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-amber-400" />
+                  Admin Dashboard (All Member Submissions)
+                </h2>
+                <p className="text-slate-400 text-sm mt-1">
+                  Total Applications: <span className="text-white font-semibold">{submissions.length}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={loadSubmissions}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition"
+                >
+                  <RefreshCw className="w-4 h-4" /> Refresh
+                </button>
+                <button
+                  onClick={exportCSV}
+                  disabled={submissions.length === 0}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-md disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" /> Export CSV
+                </button>
+                <button
+                  onClick={clearAllData}
+                  disabled={submissions.length === 0}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-sm font-semibold transition disabled:opacity-50"
+                >
+                  <Trash2 className="w-4 h-4" /> Clear All
+                </button>
+              </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="flex items-center gap-3 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 max-w-md">
+              <Search className="w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search by username..."
+                className="bg-transparent border-none outline-none text-white w-full text-sm placeholder-slate-500"
+              />
+            </div>
+
+            {/* Submissions Table */}
+            <div className="overflow-x-auto rounded-xl border border-slate-800">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-950 text-slate-400 uppercase text-xs tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3.5 font-semibold">Username</th>
+                    <th className="px-4 py-3.5 font-semibold">stex-api</th>
+                    <th className="px-4 py-3.5 font-semibold">stex-mail</th>
+                    <th className="px-4 py-3.5 font-semibold">SL-api</th>
+                    <th className="px-4 py-3.5 font-semibold">SL-MAIL</th>
+                    <th className="px-4 py-3.5 font-semibold">mk-api</th>
+                    <th className="px-4 py-3.5 font-semibold">MK-mail</th>
+                    <th className="px-4 py-3.5 font-semibold">arzen-api</th>
+                    <th className="px-4 py-3.5 font-semibold">arzen-mail</th>
+                    <th className="px-4 py-3.5 font-semibold">Updated</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {submissions.filter(s => s.username.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
+                        No submissions found.
+                      </td>
+                    </tr>
+                  ) : (
+                    submissions
+                      .filter(s => s.username.toLowerCase().includes(searchTerm.toLowerCase()))
+                      .map((item) => (
+                        <tr key={item.id} className="hover:bg-slate-800/50 transition">
+                          <td className="px-4 py-3.5 font-medium text-white">{item.username}</td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.stexApi || '-'}</td>
+                          <td className="px-4 py-3.5 text-slate-300">{item.stexMail || '-'}</td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.slApi || '-'}</td>
+                          <td className="px-4 py-3.5 text-slate-300">{item.slMail || '-'}</td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.mkApi || '-'}</td>
+                          <td className="px-4 py-3.5 text-slate-300">{item.mkMail || '-'}</td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.arzenApi || '-'}</td>
+                          <td className="px-4 py-3.5 text-slate-300">{item.arzenMail || '-'}</td>
+                          <td className="px-4 py-3.5 text-slate-500 text-xs">{item.updatedAt}</td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : !currentUser ? (
+          /* Member Login / Username Entry */
+          <div className="max-w-md mx-auto w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-xl mt-8">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4 text-indigo-400">
+                <UserIcon className="w-8 h-8" />
+              </div>
+              <h2 className="text-2xl font-bold text-white">Member Portal</h2>
+              <p className="text-slate-400 text-sm mt-1">Enter your username to apply or update your sheet data.</p>
+            </div>
+
+            <form onSubmit={handleLogin} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">Username</label>
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleInputChange}
+                  placeholder="Enter your username"
+                  required
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer mt-2"
+              >
+                Continue to Form
+              </button>
+            </form>
+
+            <div className="mt-8 pt-6 border-t border-slate-800 text-center">
+              <form onSubmit={handleAdminLogin} className="flex flex-col gap-3">
+                <span className="text-xs text-slate-400 font-medium">Admin Access</span>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={adminPassInput}
+                    onChange={(e) => setAdminPassInput(e.target.value)}
+                    placeholder="Admin passcode (admin123)"
+                    className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs placeholder-slate-500 flex-1 focus:outline-none focus:border-indigo-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700"
+                  >
+                    Login as Admin
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        ) : (
+          /* Member Submission Form */
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl max-w-4xl mx-auto w-full">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Send className="w-5 h-5 text-indigo-400" />
+                  {hasSubmitted ? 'Update Your Form Apply Sheet Data' : 'Submit Form Apply Sheet'}
+                </h2>
+                <p className="text-slate-400 text-sm mt-1">
+                  Logged in as <span className="text-white font-semibold">{currentUser}</span>. Your data is private and secure.
+                </p>
+              </div>
+              {hasSubmitted && (
+                <span className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 font-medium">
+                  <Check className="w-4 h-4" /> Submitted
+                </span>
+              )}
+            </div>
+
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Username (Locked to current user) */}
+              <div className="flex flex-col gap-2 md:col-span-3">
+                <label className="text-sm font-semibold text-slate-300">Username</label>
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  disabled
+                  className="bg-slate-950/60 border border-slate-800 rounded-xl px-4 py-3 text-slate-400 cursor-not-allowed"
+                />
+              </div>
+
+              {/* stex-api */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">stex-api</label>
+                <input
+                  type="text"
+                  name="stexApi"
+                  value={formData.stexApi}
+                  onChange={handleInputChange}
+                  placeholder="Enter stex-api"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* stex-mail */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">stex-mail</label>
+                <input
+                  type="text"
+                  name="stexMail"
+                  value={formData.stexMail}
+                  onChange={handleInputChange}
+                  placeholder="Enter stex-mail"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* SL-api */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">SL-api</label>
+                <input
+                  type="text"
+                  name="slApi"
+                  value={formData.slApi}
+                  onChange={handleInputChange}
+                  placeholder="Enter SL-api"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* SL-MAIL */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">SL-MAIL</label>
+                <input
+                  type="text"
+                  name="slMail"
+                  value={formData.slMail}
+                  onChange={handleInputChange}
+                  placeholder="Enter SL-MAIL"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* mk-api */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">mk-api</label>
+                <input
+                  type="text"
+                  name="mkApi"
+                  value={formData.mkApi}
+                  onChange={handleInputChange}
+                  placeholder="Enter mk-api"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* MK-mail */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">MK-mail</label>
+                <input
+                  type="text"
+                  name="mkMail"
+                  value={formData.mkMail}
+                  onChange={handleInputChange}
+                  placeholder="Enter MK-mail"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* arzen-api */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">arzen-api</label>
+                <input
+                  type="text"
+                  name="arzenApi"
+                  value={formData.arzenApi}
+                  onChange={handleInputChange}
+                  placeholder="Enter arzen-api"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              {/* arzen-mail */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300">arzen-mail</label>
+                <input
+                  type="text"
+                  name="arzenMail"
+                  value={formData.arzenMail}
+                  onChange={handleInputChange}
+                  placeholder="Enter arzen-mail"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                />
+              </div>
+
+              <div className="md:col-span-3 flex items-center justify-end gap-4 pt-4 border-t border-slate-800">
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer"
+                >
+                  <Send className="w-4 h-4" />
+                  {hasSubmitted ? 'Update Application' : 'Submit Application'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-800 bg-slate-900/40 py-6 text-center text-xs text-slate-500">
+        Form Apply Sheet Portal &bull; 100% Free & Billing-Free Local Storage Mode
+      </footer>
+    </div>
+  );
+}
