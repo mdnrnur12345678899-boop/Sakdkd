@@ -17,7 +17,8 @@ import {
   Download, 
   Trash2, 
   Check,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Copy
 } from 'lucide-react';
 
 interface SubmissionData {
@@ -32,12 +33,11 @@ interface SubmissionData {
   arzenApi: string;
   arzenMail: string;
   channelLink: string;
-  inviteLink: string;
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'form_apply_submissions_v2';
-const CURRENT_USER_KEY = 'form_apply_current_user_v2';
+const STORAGE_KEY = 'form_apply_submissions_v3';
+const CURRENT_USER_KEY = 'form_apply_current_user_v3';
 const ADMIN_PASSCODE = 'mdnur1234@Aa';
 
 export default function App() {
@@ -57,11 +57,11 @@ export default function App() {
     arzenApi: '',
     arzenMail: '',
     channelLink: '',
-    inviteLink: '',
   });
 
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Admin state
   const [submissions, setSubmissions] = useState<SubmissionData[]>([]);
@@ -107,7 +107,6 @@ export default function App() {
             arzenApi: existing.arzenApi || '',
             arzenMail: existing.arzenMail || '',
             channelLink: existing.channelLink || '',
-            inviteLink: existing.inviteLink || '',
           });
           setHasSubmitted(true);
         }
@@ -146,7 +145,6 @@ export default function App() {
       arzenApi: '',
       arzenMail: '',
       channelLink: '',
-      inviteLink: '',
     });
     setMessage(null);
   };
@@ -179,7 +177,6 @@ export default function App() {
         arzenApi: formData.arzenApi.trim(),
         arzenMail: formData.arzenMail.trim(),
         channelLink: formData.channelLink.trim(),
-        inviteLink: formData.inviteLink.trim(),
         updatedAt: new Date().toLocaleString(),
       };
 
@@ -209,6 +206,20 @@ export default function App() {
     }
   };
 
+  const copyToClipboard = (text: string, uniqueKey: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedKey(uniqueKey);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const copyEntireRow = (item: SubmissionData) => {
+    const textSummary = `Username: ${item.username}\nstex-api: ${item.stexApi}\nstex-mail: ${item.stexMail}\nSL-api: ${item.slApi}\nSL-MAIL: ${item.slMail}\nmk-api: ${item.mkApi}\nMK-mail: ${item.mkMail}\narzen-api: ${item.arzenApi}\narzen-mail: ${item.arzenMail}\nChannel Link: ${item.channelLink}`;
+    navigator.clipboard.writeText(textSummary);
+    setCopiedKey(`row_${item.id}`);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
   const exportCSV = () => {
     if (submissions.length === 0) return;
     const headers = [
@@ -222,7 +233,6 @@ export default function App() {
       'arzen-api', 
       'arzen-mail', 
       'Channel Link', 
-      'Invite Link', 
       'Updated At'
     ];
     const rows = submissions.map(s => [
@@ -236,7 +246,6 @@ export default function App() {
       s.arzenApi,
       s.arzenMail,
       s.channelLink,
-      s.inviteLink,
       s.updatedAt
     ]);
 
@@ -246,7 +255,7 @@ export default function App() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `form_apply_submissions_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `rc_apk_form_submissions_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -326,7 +335,7 @@ export default function App() {
                   Admin Dashboard (All Member Submissions)
                 </h2>
                 <p className="text-slate-400 text-sm mt-1">
-                  Total Applications: <span className="text-white font-semibold">{submissions.length}</span>
+                  Total Applications: <span className="text-white font-semibold">{submissions.length}</span> &bull; Click any value or row to copy instantly.
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -365,11 +374,12 @@ export default function App() {
               />
             </div>
 
-            {/* Submissions Table */}
+            {/* Submissions Table with Click-to-Copy */}
             <div className="overflow-x-auto rounded-xl border border-slate-800">
               <table className="w-full text-left text-sm text-slate-300">
                 <thead className="bg-slate-950 text-slate-400 uppercase text-xs tracking-wider border-b border-slate-800">
                   <tr>
+                    <th className="px-4 py-3.5 font-semibold">Action</th>
                     <th className="px-4 py-3.5 font-semibold">Username</th>
                     <th className="px-4 py-3.5 font-semibold">stex-api</th>
                     <th className="px-4 py-3.5 font-semibold">stex-mail</th>
@@ -380,7 +390,6 @@ export default function App() {
                     <th className="px-4 py-3.5 font-semibold">arzen-api</th>
                     <th className="px-4 py-3.5 font-semibold">arzen-mail</th>
                     <th className="px-4 py-3.5 font-semibold">Channel Link</th>
-                    <th className="px-4 py-3.5 font-semibold">Invite Link</th>
                     <th className="px-4 py-3.5 font-semibold">Updated</th>
                   </tr>
                 </thead>
@@ -395,21 +404,114 @@ export default function App() {
                     submissions
                       .filter(s => s.username.toLowerCase().includes(searchTerm.toLowerCase()))
                       .map((item) => (
-                        <tr key={item.id} className="hover:bg-slate-800/50 transition">
-                          <td className="px-4 py-3.5 font-medium text-white">{item.username}</td>
-                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.stexApi || '-'}</td>
-                          <td className="px-4 py-3.5 text-slate-300">{item.stexMail || '-'}</td>
-                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.slApi || '-'}</td>
-                          <td className="px-4 py-3.5 text-slate-300">{item.slMail || '-'}</td>
-                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.mkApi || '-'}</td>
-                          <td className="px-4 py-3.5 text-slate-300">{item.mkMail || '-'}</td>
-                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.arzenApi || '-'}</td>
-                          <td className="px-4 py-3.5 text-slate-300">{item.arzenMail || '-'}</td>
-                          <td className="px-4 py-3.5 text-indigo-400 underline truncate max-w-xs">
-                            {item.channelLink ? <a href={item.channelLink} target="_blank" rel="noreferrer">{item.channelLink}</a> : '-'}
+                        <tr key={item.id} className="hover:bg-slate-800/50 transition group">
+                          <td className="px-4 py-3.5">
+                            <button
+                              onClick={() => copyEntireRow(item)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition cursor-pointer"
+                              title="Copy all details of this row"
+                            >
+                              {copiedKey === `row_${item.id}` ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied!
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" /> Copy All
+                                </>
+                              )}
+                            </button>
                           </td>
-                          <td className="px-4 py-3.5 text-indigo-400 underline truncate max-w-xs">
-                            {item.inviteLink ? <a href={item.inviteLink} target="_blank" rel="noreferrer">{item.inviteLink}</a> : '-'}
+                          <td className="px-4 py-3.5 font-medium text-white">
+                            <span 
+                              onClick={() => copyToClipboard(item.username, `uname_${item.id}`)}
+                              className="cursor-pointer hover:text-indigo-300 flex items-center gap-1.5"
+                              title="Click to copy"
+                            >
+                              {item.username}
+                              {copiedKey === `uname_${item.id}` && <span className="text-[10px] text-emerald-400">Copied</span>}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.stexApi, `stexapi_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.stexApi || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.stexMail, `stexmail_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.stexMail || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.slApi, `slapi_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.slApi || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.slMail, `slmail_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.slMail || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.mkApi, `mkapi_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.mkApi || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.mkMail, `mkmail_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.mkMail || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.arzenApi, `arzenapi_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.arzenApi || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-300">
+                            <span 
+                              onClick={() => copyToClipboard(item.arzenMail, `arzenmail_${item.id}`)}
+                              className="cursor-pointer hover:bg-slate-800 px-1.5 py-1 rounded block"
+                              title="Click to copy"
+                            >
+                              {item.arzenMail || '-'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-indigo-400 truncate max-w-xs">
+                            <span 
+                              onClick={() => copyToClipboard(item.channelLink, `chan_${item.id}`)}
+                              className="cursor-pointer hover:underline truncate block"
+                              title="Click to copy link"
+                            >
+                              {item.channelLink || '-'}
+                            </span>
                           </td>
                           <td className="px-4 py-3.5 text-slate-500 text-xs">{item.updatedAt}</td>
                         </tr>
@@ -473,7 +575,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-          /* Member Submission Form (Paired API & Mail Boxes + Channel & Invite Links) */
+          /* Member Submission Form (Paired API & Mail Boxes + Channel Link) */
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl max-w-4xl mx-auto w-full">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
               <div>
@@ -616,35 +718,19 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Additional Links: Channel Link & Invite Link */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
-                    <LinkIcon className="w-4 h-4 text-indigo-400" /> Your channel link
-                  </label>
-                  <input
-                    type="url"
-                    name="channelLink"
-                    value={formData.channelLink}
-                    onChange={handleInputChange}
-                    placeholder="https://t.me/... or channel URL"
-                    className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition text-sm"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
-                    <LinkIcon className="w-4 h-4 text-indigo-400" /> Invite link
-                  </label>
-                  <input
-                    type="url"
-                    name="inviteLink"
-                    value={formData.inviteLink}
-                    onChange={handleInputChange}
-                    placeholder="https://t.me/... or invite URL"
-                    className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition text-sm"
-                  />
-                </div>
+              {/* Additional Link: Channel Link */}
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+                  <LinkIcon className="w-4 h-4 text-indigo-400" /> Your channel link
+                </label>
+                <input
+                  type="url"
+                  name="channelLink"
+                  value={formData.channelLink}
+                  onChange={handleInputChange}
+                  placeholder="https://t.me/... or channel URL"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition text-sm"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-4 pt-4 border-t border-slate-800">
@@ -663,7 +749,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="border-t border-slate-800 bg-slate-900/40 py-6 text-center text-xs text-slate-500">
-        Form Apply Sheet Portal &bull; 100% Free & Billing-Free Local Storage Mode
+        RC APK FORM &bull; 100% Free & Billing-Free Local Storage Mode
       </footer>
     </div>
   );
