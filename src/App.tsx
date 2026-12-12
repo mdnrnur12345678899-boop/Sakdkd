@@ -36,7 +36,7 @@ interface SubmissionData {
 
 const STORAGE_KEY = 'form_apply_submissions_v1';
 const CURRENT_USER_KEY = 'form_apply_current_user_v1';
-const ADMIN_PASSCODE = 'admin123'; // Default admin password, can be changed in settings
+const ADMIN_PASSCODE = 'mdnur1234@Aa';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(localStorage.getItem(CURRENT_USER_KEY));
@@ -426,7 +426,7 @@ export default function App() {
                     type="password"
                     value={adminPassInput}
                     onChange={(e) => setAdminPassInput(e.target.value)}
-                    placeholder="Admin passcode (admin123)"
+                    placeholder="Enter admin passcode"
                     className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs placeholder-slate-500 flex-1 focus:outline-none focus:border-indigo-500"
                   />
                   <button
