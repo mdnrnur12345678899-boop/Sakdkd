@@ -14,10 +14,10 @@ import {
   LogOut, 
   RefreshCw, 
   User as UserIcon, 
-  Key, 
   Download, 
   Trash2, 
-  Check
+  Check,
+  Link as LinkIcon
 } from 'lucide-react';
 
 interface SubmissionData {
@@ -31,11 +31,13 @@ interface SubmissionData {
   mkMail: string;
   arzenApi: string;
   arzenMail: string;
+  channelLink: string;
+  inviteLink: string;
   updatedAt: string;
 }
 
-const STORAGE_KEY = 'form_apply_submissions_v1';
-const CURRENT_USER_KEY = 'form_apply_current_user_v1';
+const STORAGE_KEY = 'form_apply_submissions_v2';
+const CURRENT_USER_KEY = 'form_apply_current_user_v2';
 const ADMIN_PASSCODE = 'mdnur1234@Aa';
 
 export default function App() {
@@ -54,6 +56,8 @@ export default function App() {
     mkMail: '',
     arzenApi: '',
     arzenMail: '',
+    channelLink: '',
+    inviteLink: '',
   });
 
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
@@ -94,14 +98,16 @@ export default function App() {
         if (existing) {
           setFormData({
             username: existing.username,
-            stexApi: existing.stexApi,
-            stexMail: existing.stexMail,
-            slApi: existing.slApi,
-            slMail: existing.slMail,
-            mkApi: existing.mkApi,
-            mkMail: existing.mkMail,
-            arzenApi: existing.arzenApi,
-            arzenMail: existing.arzenMail,
+            stexApi: existing.stexApi || '',
+            stexMail: existing.stexMail || '',
+            slApi: existing.slApi || '',
+            slMail: existing.slMail || '',
+            mkApi: existing.mkApi || '',
+            mkMail: existing.mkMail || '',
+            arzenApi: existing.arzenApi || '',
+            arzenMail: existing.arzenMail || '',
+            channelLink: existing.channelLink || '',
+            inviteLink: existing.inviteLink || '',
           });
           setHasSubmitted(true);
         }
@@ -139,6 +145,8 @@ export default function App() {
       mkMail: '',
       arzenApi: '',
       arzenMail: '',
+      channelLink: '',
+      inviteLink: '',
     });
     setMessage(null);
   };
@@ -170,6 +178,8 @@ export default function App() {
         mkMail: formData.mkMail.trim(),
         arzenApi: formData.arzenApi.trim(),
         arzenMail: formData.arzenMail.trim(),
+        channelLink: formData.channelLink.trim(),
+        inviteLink: formData.inviteLink.trim(),
         updatedAt: new Date().toLocaleString(),
       };
 
@@ -201,7 +211,20 @@ export default function App() {
 
   const exportCSV = () => {
     if (submissions.length === 0) return;
-    const headers = ['Username', 'stex-api', 'stex-mail', 'SL-api', 'SL-MAIL', 'mk-api', 'MK-mail', 'arzen-api', 'arzen-mail', 'Updated At'];
+    const headers = [
+      'Username', 
+      'stex-api', 
+      'stex-mail', 
+      'SL-api', 
+      'SL-MAIL', 
+      'mk-api', 
+      'MK-mail', 
+      'arzen-api', 
+      'arzen-mail', 
+      'Channel Link', 
+      'Invite Link', 
+      'Updated At'
+    ];
     const rows = submissions.map(s => [
       s.username,
       s.stexApi,
@@ -212,6 +235,8 @@ export default function App() {
       s.mkMail,
       s.arzenApi,
       s.arzenMail,
+      s.channelLink,
+      s.inviteLink,
       s.updatedAt
     ]);
 
@@ -245,7 +270,7 @@ export default function App() {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-              Form Apply Sheet Portal
+              RC APK FORM
               <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
                 100% Free & Secure
               </span>
@@ -354,13 +379,15 @@ export default function App() {
                     <th className="px-4 py-3.5 font-semibold">MK-mail</th>
                     <th className="px-4 py-3.5 font-semibold">arzen-api</th>
                     <th className="px-4 py-3.5 font-semibold">arzen-mail</th>
+                    <th className="px-4 py-3.5 font-semibold">Channel Link</th>
+                    <th className="px-4 py-3.5 font-semibold">Invite Link</th>
                     <th className="px-4 py-3.5 font-semibold">Updated</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
                   {submissions.filter(s => s.username.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={12} className="px-4 py-8 text-center text-slate-400">
                         No submissions found.
                       </td>
                     </tr>
@@ -378,6 +405,12 @@ export default function App() {
                           <td className="px-4 py-3.5 text-slate-300">{item.mkMail || '-'}</td>
                           <td className="px-4 py-3.5 font-mono text-xs text-indigo-300">{item.arzenApi || '-'}</td>
                           <td className="px-4 py-3.5 text-slate-300">{item.arzenMail || '-'}</td>
+                          <td className="px-4 py-3.5 text-indigo-400 underline truncate max-w-xs">
+                            {item.channelLink ? <a href={item.channelLink} target="_blank" rel="noreferrer">{item.channelLink}</a> : '-'}
+                          </td>
+                          <td className="px-4 py-3.5 text-indigo-400 underline truncate max-w-xs">
+                            {item.inviteLink ? <a href={item.inviteLink} target="_blank" rel="noreferrer">{item.inviteLink}</a> : '-'}
+                          </td>
                           <td className="px-4 py-3.5 text-slate-500 text-xs">{item.updatedAt}</td>
                         </tr>
                       ))
@@ -440,7 +473,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-          /* Member Submission Form */
+          /* Member Submission Form (Paired API & Mail Boxes + Channel & Invite Links) */
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-xl max-w-4xl mx-auto w-full">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-800">
               <div>
@@ -459,9 +492,9 @@ export default function App() {
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-6">
               {/* Username (Locked to current user) */}
-              <div className="flex flex-col gap-2 md:col-span-3">
+              <div className="flex flex-col gap-2">
                 <label className="text-sm font-semibold text-slate-300">Username</label>
                 <input
                   type="text"
@@ -472,111 +505,149 @@ export default function App() {
                 />
               </div>
 
-              {/* stex-api */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">stex-api</label>
-                <input
-                  type="text"
-                  name="stexApi"
-                  value={formData.stexApi}
-                  onChange={handleInputChange}
-                  placeholder="Enter stex-api"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
+              {/* Service Pairs: stex, SL, mk, arzen */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-xl bg-slate-950/40 border border-slate-800">
+                {/* Pair 1: Stex */}
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-900 border border-slate-800">
+                  <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Stex Service</span>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-slate-400">stex-api</label>
+                    <input
+                      type="text"
+                      name="stexApi"
+                      value={formData.stexApi}
+                      onChange={handleInputChange}
+                      placeholder="Enter stex-api"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 mt-1">
+                    <label className="text-xs text-slate-400">stex-mail</label>
+                    <input
+                      type="text"
+                      name="stexMail"
+                      value={formData.stexMail}
+                      onChange={handleInputChange}
+                      placeholder="Enter stex-mail"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Pair 2: SL */}
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-900 border border-slate-800">
+                  <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">SL Service</span>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-slate-400">SL-api</label>
+                    <input
+                      type="text"
+                      name="slApi"
+                      value={formData.slApi}
+                      onChange={handleInputChange}
+                      placeholder="Enter SL-api"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 mt-1">
+                    <label className="text-xs text-slate-400">SL-MAIL</label>
+                    <input
+                      type="text"
+                      name="slMail"
+                      value={formData.slMail}
+                      onChange={handleInputChange}
+                      placeholder="Enter SL-MAIL"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Pair 3: MK */}
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-900 border border-slate-800">
+                  <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">MK Service</span>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-slate-400">mk-api</label>
+                    <input
+                      type="text"
+                      name="mkApi"
+                      value={formData.mkApi}
+                      onChange={handleInputChange}
+                      placeholder="Enter mk-api"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 mt-1">
+                    <label className="text-xs text-slate-400">MK-mail</label>
+                    <input
+                      type="text"
+                      name="mkMail"
+                      value={formData.mkMail}
+                      onChange={handleInputChange}
+                      placeholder="Enter MK-mail"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Pair 4: Arzen */}
+                <div className="flex flex-col gap-2 p-3 rounded-lg bg-slate-900 border border-slate-800">
+                  <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Arzen Service</span>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs text-slate-400">arzen-api</label>
+                    <input
+                      type="text"
+                      name="arzenApi"
+                      value={formData.arzenApi}
+                      onChange={handleInputChange}
+                      placeholder="Enter arzen-api"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 mt-1">
+                    <label className="text-xs text-slate-400">arzen-mail</label>
+                    <input
+                      type="text"
+                      name="arzenMail"
+                      value={formData.arzenMail}
+                      onChange={handleInputChange}
+                      placeholder="Enter arzen-mail"
+                      className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* stex-mail */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">stex-mail</label>
-                <input
-                  type="text"
-                  name="stexMail"
-                  value={formData.stexMail}
-                  onChange={handleInputChange}
-                  placeholder="Enter stex-mail"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
+              {/* Additional Links: Channel Link & Invite Link */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+                    <LinkIcon className="w-4 h-4 text-indigo-400" /> Your channel link
+                  </label>
+                  <input
+                    type="url"
+                    name="channelLink"
+                    value={formData.channelLink}
+                    onChange={handleInputChange}
+                    placeholder="https://t.me/... or channel URL"
+                    className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition text-sm"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+                    <LinkIcon className="w-4 h-4 text-indigo-400" /> Invite link
+                  </label>
+                  <input
+                    type="url"
+                    name="inviteLink"
+                    value={formData.inviteLink}
+                    onChange={handleInputChange}
+                    placeholder="https://t.me/... or invite URL"
+                    className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition text-sm"
+                  />
+                </div>
               </div>
 
-              {/* SL-api */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">SL-api</label>
-                <input
-                  type="text"
-                  name="slApi"
-                  value={formData.slApi}
-                  onChange={handleInputChange}
-                  placeholder="Enter SL-api"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              {/* SL-MAIL */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">SL-MAIL</label>
-                <input
-                  type="text"
-                  name="slMail"
-                  value={formData.slMail}
-                  onChange={handleInputChange}
-                  placeholder="Enter SL-MAIL"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              {/* mk-api */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">mk-api</label>
-                <input
-                  type="text"
-                  name="mkApi"
-                  value={formData.mkApi}
-                  onChange={handleInputChange}
-                  placeholder="Enter mk-api"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              {/* MK-mail */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">MK-mail</label>
-                <input
-                  type="text"
-                  name="mkMail"
-                  value={formData.mkMail}
-                  onChange={handleInputChange}
-                  placeholder="Enter MK-mail"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              {/* arzen-api */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">arzen-api</label>
-                <input
-                  type="text"
-                  name="arzenApi"
-                  value={formData.arzenApi}
-                  onChange={handleInputChange}
-                  placeholder="Enter arzen-api"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              {/* arzen-mail */}
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-semibold text-slate-300">arzen-mail</label>
-                <input
-                  type="text"
-                  name="arzenMail"
-                  value={formData.arzenMail}
-                  onChange={handleInputChange}
-                  placeholder="Enter arzen-mail"
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-                />
-              </div>
-
-              <div className="md:col-span-3 flex items-center justify-end gap-4 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-4 pt-4 border-t border-slate-800">
                 <button
                   type="submit"
                   className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer"

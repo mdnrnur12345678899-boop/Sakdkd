@@ -1,6 +1,6 @@
 {
-  "name": "Form Apply Sheet Portal",
-  "description": "Secure member application portal with Google Sheets sync and role-based privacy.",
+  "name": "RC APK FORM",
+  "description": "RC APK Form Apply Portal with member privacy and admin dashboard.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
